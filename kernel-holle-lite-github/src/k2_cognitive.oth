@@ -1,0 +1,50 @@
+// Kernel HOLLE Lite - K2 cognitive domain
+// Signature: Aggregat 4 - Chile
+// License: Apache-2.0
+//
+// K2 validates the native integer tensor ABI exposed for future layers:
+//   * VDOT_I8: 64x64x64 signed 8-bit integer matmul
+//   * I4: signed 4-bit matmul fused with ReLU + RMSNorm
+//   * T2: ternary 2-bit matmul
+// The build tool tools/seed_k2.py patches deterministic nonzero i8 and
+// ternary weight rows into the generated .hisa before hipatia-asm emits
+// the final .himg, while W4/X4 use native fill(1) initialization.
+
+#![cluster(2)]
+
+#[sram(RO_WEIGHTS, align = 64)]
+static W8: Tensor<i8, 64, 64>;
+#[sram(RO_WEIGHTS, align = 64)]
+static X8: Tensor<i8, 64, 64>;
+#[sram(RO_WEIGHTS, align = 64)]
+static W4: Tensor<i4, 64, 64> = fill(1);
+#[sram(RO_WEIGHTS, align = 64)]
+static X4: Tensor<i4, 64, 64> = fill(1);
+#[sram(RO_WEIGHTS, align = 64)]
+static W2: Tensor<t2, 64, 64>;
+#[sram(RO_WEIGHTS, align = 64)]
+static X2: Tensor<t2, 64, 64>;
+
+fn main() {
+    // Signed 8-bit dot product core: VDOT_I8.
+    let y8 = W8 @ X8;
+    noc::send(C0, y8, 0x0C000001);
+    noc::wait();
+
+    // Signed 4-bit matmul fused with ReLU + RMSNorm.
+    let y4 = rms_norm(W4 @ X4);
+    noc::send(C0, y4, 0x0C000002);
+    noc::wait();
+
+    // Ternary 2-bit matmul.
+    let y2 = W2 @ X2;
+    noc::send(C0, y2, 0x0C000003);
+    noc::wait();
+
+    // Q-HAL NullQpuTransport check + deterministic L_BRANCH_LIQUID degradation.
+    let qhal = hw::telem_read(0x45);
+
+    noc::send(C0, y4, 0x0C0000FF);
+    noc::wait();
+    return;
+}

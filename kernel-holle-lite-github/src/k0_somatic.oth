@@ -1,0 +1,51 @@
+// Kernel HOLLE Lite - K0 somatic domain
+// Signature: Aggregat 4 - Chile
+// License: Apache-2.0
+//
+// K0 initializes the kernel diagnostic channel, performs the one-cycle
+// BIOS topology discovery, crystallizes RO_TOPOLOGY, arms the autotest
+// anomaly and orchestrates K1, K2 and K3 inside the 8 MiB arena.
+
+#![cluster(0)]
+
+#[sram(RO_TOPOLOGY, align = 64)]
+static EVT: Tensor<i4, 64, 64> = fill(0);
+
+fn main() {
+    // Announce somatic boot and diagnostic console readiness.
+    noc::send(C0, EVT, 0x0A000001);
+    noc::wait();
+
+    // Single hardware discovery read; topology is never rescanned later.
+    let mask = hw::bios_mask();
+    if mask == 0 {
+        noc::send(C0, EVT, 0x0A000003);
+        noc::wait();
+    } else {
+        noc::send(C0, EVT, 0x0A000002);
+        noc::wait();
+    }
+
+    // Bicameral memory membrane check (CR0.WP, read-only text/rodata, 4 stacks).
+    let membrane = hw::telem_read(0x02);
+
+    // Dispatch the administrative domain (arena partitions + vault + bus).
+    noc::send(C1, EVT, 0x0A000011);
+    noc::wait();
+
+    // Dispatch the cognitive domain (VDOT_I8, I4 RMSNorm, T2 ternary).
+    noc::send(C2, EVT, 0x0A000012);
+    noc::wait();
+
+    // Arm the deterministic anomaly for the K3 sensory autotest.
+    let armed = hw::telem_read(0x0F);
+
+    // Dispatch the sensorial domain (CRC32, containment, recovery, wipe).
+    noc::send(C3, EVT, 0x0A000013);
+    noc::wait();
+
+    // Seal K0 orchestration and return to the compact holle-vm bridge.
+    noc::send(C0, EVT, 0x0A0000FF);
+    noc::wait();
+    return;
+}

@@ -1,0 +1,76 @@
+// Kernel HOLLE Lite - K3 sensorial domain
+// Signature: Aggregat 4 - Chile
+// License: Apache-2.0
+//
+// K3 crystallizes the read-only topology page, runs CRC32 proprioception
+// audits, contains an injected anomaly through epoch + 1, verifies memory
+// homeostasis <= 8.00 MB and arms the amnesiac secure wipe on shutdown.
+
+#![cluster(3)]
+
+#[sram(RO_TOPOLOGY, align = 64)]
+static TOPO: Tensor<i4, 64, 64> = fill(0);
+static EVENT: Tensor<i4, 64, 64> = fill(0);
+
+fn main() {
+    // Hardware topology must already be known; reject an empty BIOS mask.
+    let mask = hw::bios_mask();
+    if mask == 0 {
+        noc::send(C0, EVENT, 0x0D0000EE);
+        noc::wait();
+    } else {
+        // Crystallize RO_TOPOLOGY (64 KiB page 1 at 0x00010000) as read-only.
+        mmu::seal(0x00010000);
+    }
+
+    // K3 bicameral boundary for future OS layers: INTENT_IN -> ACTION_OUT.
+    let intent = hw::telem_read(0x40);
+    let action = hw::telem_read(0x41);
+    let faultbox = hw::telem_read(0x42);
+
+    // CRC32 integrity audit and anomaly-status tensor.
+    let audit = hw::telem_read(0x10);
+    let status = hw::telem_read(0x11);
+
+    // Only the sensorial cluster may execute the krn.act.if containment path.
+    when status.exceeds(0) {
+        noc::send(C0, EVENT, 0x0D000001);
+        noc::wait();
+
+        // Recovery service performs containment epoch = epoch + 1.
+        let recovery = hw::telem_read(0x12);
+
+        // Re-audit after epoch advance; a clean result restores proprioception.
+        let audit2 = hw::telem_read(0x10);
+        let status2 = hw::telem_read(0x11);
+        when status2.exceeds(0) {
+            noc::send(C0, EVENT, 0x0D0000EF);
+            noc::wait();
+        }
+
+        noc::send(C0, EVENT, 0x0D000002);
+        noc::wait();
+
+        // Final post-recovery audit must be clean.
+        let audit3 = hw::telem_read(0x10);
+        let status3 = hw::telem_read(0x11);
+        when status3.exceeds(0) {
+            noc::send(C0, EVENT, 0x0D0000EF);
+            noc::wait();
+        }
+    }
+
+    // Memory homeostasis service: committed bytes must stay <= 8.00 MB.
+    let memory = hw::telem_read(0x13);
+    noc::send(C0, EVENT, 0x0D000004);
+    noc::wait();
+
+    // Arm amnesiac secure RAM wipe for shutdown and report the event.
+    let wipe = hw::telem_read(0x14);
+    noc::send(C0, EVENT, 0x0D000005);
+    noc::wait();
+
+    noc::send(C0, EVENT, 0x0D0000FF);
+    noc::wait();
+    return;
+}

@@ -1,0 +1,3 @@
+5230cc82a88d5d02571aa941faaf53cfab0a411ee3a9073e529a7f29f325a723  holle-kernel-lite.elf
+7ceb16d389dd35429cd3dc4c9426423311a54ae689c4ea0b5e7718f9cacf5328  holle-kernel-lite.iso
+d95e4d2b425c21ec9a1582266014f8b41bdbe92166a67eaa41899c8add3db694  holle-kernel-lite-usb.img

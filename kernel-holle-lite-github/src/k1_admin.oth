@@ -1,0 +1,45 @@
+// Kernel HOLLE Lite - K1 administrative domain
+// Signature: Aggregat 4 - Chile
+// License: Apache-2.0
+//
+// K1 validates the bicameral 8 MiB map (4 x 1.5 MiB private + 2 MiB shared
+// External Chamber), the transactional engram vault, controlled .himg block
+// reads, and lock-free HolleSharedBus SPSC rings with 64-byte packets, CRC32
+// and inline HISA bursts.
+
+#![cluster(1)]
+
+#[sram(RO_TOPOLOGY, align = 64)]
+static ADMIN: Tensor<i4, 64, 64> = fill(0);
+
+fn main() {
+    // Reset the lock-free HolleSharedBus SPSC rings (six 64-byte packet rings).
+    let init = hw::telem_read(0x30);
+
+    // Transactional engram vault (EngramPage 4096 B, Slot A/B, CRC32Q).
+    let vault = hw::telem_read(0x44);
+
+    // Report the four deterministic 2.00 MiB cluster arena partitions.
+    for i in 0..4 {
+        noc::send(C0, ADMIN, 0x0B000100 + i);
+        noc::wait();
+    }
+
+    // Controlled .himg reads through the service window (one 64 B block each).
+    let b0 = hw::telem_read(0x20);
+    let b1 = hw::telem_read(0x21);
+    let b2 = hw::telem_read(0x22);
+    let b3 = hw::telem_read(0x23);
+
+    // Enqueue eight deterministic 64-byte packets across the four queues.
+    for i in 0..8 {
+        let pushed = hw::telem_read(0x31);
+    }
+
+    // Drain, verify CRC32 and sequence order per queue.
+    let drained = hw::telem_read(0x32);
+
+    noc::send(C0, ADMIN, 0x0B0000FF);
+    noc::wait();
+    return;
+}

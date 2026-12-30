@@ -1,0 +1,36 @@
+// Kernel HOLLE Lite - VM and internal Kernel ABI self-test
+// Signature: Aggregat 4 - Chile
+// License: Apache-2.0
+//
+// Run with: hipatia-64 check tests/test_kernel_lite.oth
+//           hipatia-64 run tests/test_kernel_lite.oth --trace
+//
+// Exercises the Othila 64 -> .himg -> holle-vm path used by the kernel:
+// BIOS discovery telemetry, generic telemetry, I4 matmul + RMSNorm and
+// tagged NoC event emission for the diagnostic console.
+
+#![cluster(0)]
+
+#[sram(RO_WEIGHTS, align = 64)]
+static W: Tensor<i4, 64, 64> = fill(1);
+#[sram(RO_WEIGHTS, align = 64)]
+static X: Tensor<i4, 64, 64> = fill(1);
+
+fn main() {
+    let mask = hw::bios_mask();
+    let pattern = hw::telem_read(0x21);
+
+    noc::send(C0, W @ X, 0x0E000001);
+    noc::wait();
+
+    let norm = rms_norm(W @ X);
+    noc::send(C0, norm, 0x0E000002);
+    noc::wait();
+
+    noc::send(C0, pattern, 0x0E000003);
+    noc::wait();
+
+    noc::send(C0, norm, 0x0E0000FF);
+    noc::wait();
+    return;
+}

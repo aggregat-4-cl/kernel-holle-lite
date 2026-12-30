@@ -1,0 +1,11 @@
+# Kernel HOLLE Lite portable silicon profile (no QPU node)
+# Signature: Aggregat 4 - Chile
+# License: Apache-2.0
+name=silicon_gen9
+substrate=silicon
+mobility=stream_pipeline
+COHERENCE_NS=0
+GATE_NS=0
+READOUT_NS=0
+TOPO_NS=0
+MAX_QUBITS=0
